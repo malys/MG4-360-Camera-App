@@ -236,6 +236,7 @@ public class SignalService extends Service {
         SharedPreferences prefs = UiPrefs.getPrefs(context);
         boolean wasActive = UiPrefs.isOemAvmActive(prefs);
         UiPrefs.setOemAvmActive(prefs, active);
+        if (!active) UiPrefs.setOemManualVisit(prefs, false);
         // Publish the request before releasing devices, so concurrent decisions cannot unblock it.
         if (active && UiPrefs.shouldYieldToOem(prefs)) setCameraAccessBlocked(context, true);
         DevRuntimeLog.add("SignalService", "OEM latch=" + active);
@@ -334,7 +335,7 @@ public class SignalService extends Service {
         if (prefs.getBoolean(UiPrefs.KEY_OEM_TAKEOVER_YIELD, false) == yield) return;
         if (!prefs.edit().putBoolean(UiPrefs.KEY_OEM_TAKEOVER_YIELD, yield).commit())
             throw new IllegalStateException("Cannot persist camera yield state");
-        if (!yield && UiPrefs.isOemAvmCoexistEnabled(prefs)) {
+        if (!yield && UiPrefs.isOemAllowed(prefs)) {
             // Recovery settling belongs to the main-thread coexist policy; do not override it
             // from the takeover poller while the OEM Activity is still tearing down.
             refreshCameraAccess(context);
@@ -670,6 +671,8 @@ public class SignalService extends Service {
     private void onVehicleStateSample(int lamp, int gear, long sampledAtMs) {
         currentLamp = lamp;
         currentGear = gear;
+        // R ends an OEM visit: exclusive mode takes the reversing cameras back.
+        if (currentGear == REVERSE_GEAR_VALUE) UiPrefs.setOemManualVisit(UiPrefs.getPrefs(this), false);
         updateOemCameraAccess();
         if (waitForSignalSampleAfterOemReleaseAtMs > 0L
                 && sampledAtMs >= waitForSignalSampleAfterOemReleaseAtMs) {
@@ -684,6 +687,8 @@ public class SignalService extends Service {
 
     private void onGearStateSample(int gear) {
         if (gear != Integer.MIN_VALUE) currentGear = gear;
+        // R ends an OEM visit: exclusive mode takes the reversing cameras back.
+        if (currentGear == REVERSE_GEAR_VALUE) UiPrefs.setOemManualVisit(UiPrefs.getPrefs(this), false);
         updateOemCameraAccess();
         reconcileOemAvmState();
         updateParkingGear(gear);
@@ -724,7 +729,7 @@ public class SignalService extends Service {
                 com.drivehub.kamera.parking.ManoeuvreReplay.sync(this, UiPrefs.isDevManoeuvreReplayEnabled(sp));
                 syncReverseCompanion();
             });
-            if (UiPrefs.KEY_OEM_TAKEOVER_YIELD.equals(key) || UiPrefs.KEY_OEM_AVM_COEXIST.equals(key)
+            if (UiPrefs.KEY_OEM_TAKEOVER_YIELD.equals(key) || UiPrefs.KEY_OEM_AVM_COEXIST.equals(key) || UiPrefs.KEY_OEM_MANUAL_VISIT.equals(key)
                     || UiPrefs.KEY_EXTERNAL_CAMERA_PAUSED.equals(key)) {
                 mainHandler.post(this::applyOemCoexistState);
                 mainHandler.post(this::syncReverseCompanion);
