@@ -69,6 +69,7 @@ public final class BirdseyeView extends FrameLayout {
     }
     private final PdcGeometry pdc=new PdcGeometry();
     private SteeringSnapshot steeringSnapshot=SteeringSnapshot.EMPTY;
+    private final com.drivehub.kamera.parking.ReversingAidsView aids;
     private final SteeringGuidance steeringGuidance=new SteeringGuidance();
     private volatile RivelaScene scene;
     private Button modeToggle,wideToggle;
@@ -79,8 +80,8 @@ public final class BirdseyeView extends FrameLayout {
     private final java.util.concurrent.atomic.AtomicBoolean preparing3d=new java.util.concurrent.atomic.AtomicBoolean();
     public PdcGeometry pdcGeometry() { return pdc; }
     public RivelaScene scene() { return scene; }
-    public void setPdcSnapshot(PdcSnapshot snapshot) { pdc.set(snapshot); }
-    public void setSteeringSnapshot(SteeringSnapshot snapshot) { steeringSnapshot=snapshot; }
+    public void setPdcSnapshot(PdcSnapshot snapshot) { pdc.set(snapshot); aids.setPdcSnapshot(snapshot); }
+    public void setSteeringSnapshot(SteeringSnapshot snapshot) { steeringSnapshot=snapshot; aids.setSteering(snapshot); }
     /** UI thread: share the filtered pose, but gate on the main rear output in its overlay.
      * A failed surround renderer must not disable guidance over a healthy main camera. */
     public SteeringGuidance.Frame rearGuidanceFrame(long nowMs) {
@@ -116,6 +117,7 @@ public final class BirdseyeView extends FrameLayout {
         renderer.setWideZoom(prefs.getFloat(UiPrefs.KEY_PARKING_SURROUND_WIDE_ZOOM,1));
         boolean mode=prefs.getBoolean(UiPrefs.KEY_PARKING_SURROUND_3D,false);
         renderer.setThreeD(mode);
+        aids.setAvailable(!mode);
         boolean wide=prefs.getBoolean(UiPrefs.KEY_PARKING_SURROUND_WIDE,false);
         renderer.setWide(wide);
         if(wideToggle!=null){
@@ -198,7 +200,8 @@ public final class BirdseyeView extends FrameLayout {
     }
     private final SharedPreferences.OnSharedPreferenceChangeListener preferences = this::onPreferenceChanged;
     private void onPreferenceChanged(SharedPreferences p, String key) {
-        if(UiPrefs.KEY_PARKING_SURROUND_3D.equals(key)||UiPrefs.KEY_PARKING_SURROUND_WIDE.equals(key))applyMode();
+        if(UiPrefs.KEY_PARKING_SURROUND_3D.equals(key)||UiPrefs.KEY_PARKING_SURROUND_WIDE.equals(key)
+                ||UiPrefs.KEY_DEV_REVERSING_AIDS.equals(key))applyMode();
         if(UiPrefs.KEY_PARKING_SURROUND_WIDE_ZOOM.equals(key)) {
             renderer.setWideZoom(p.getFloat(key,1));gl.requestRender();
         }
@@ -317,6 +320,9 @@ public final class BirdseyeView extends FrameLayout {
         gl.setPoseUpdate(this::updateSteeringFrame);
         gl.setContinuousRendering(false);
         addView(gl, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        // Above the image, below the buttons; it never takes a touch.
+        aids=new com.drivehub.kamera.parking.ReversingAidsView(context,renderer::groundSpan);
+        addView(aids, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         cameraWarning = text(context, 12);
         cameraWarning.setBackgroundColor(0xCC10151C);
         cameraWarning.setVisibility(GONE);

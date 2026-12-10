@@ -413,4 +413,8 @@
     <string name="settings_dev_reverse_companion">Reverse companion</string>
     <string name="settings_dev_reverse_companion_enabled">Show PDC above the OEM rear view</string>
     <string name="settings_dev_reverse_companion_hint">In R with Allow OEM on, draws this app\'s front and rear PDC readings in the top-left corner above the stock rear view, without taking the cameras. Touches pass through to the OEM screen. For testing new parking features next to the stock view.</string>
+    <string name="settings_dev_reversing_aids">Reversing aids</string>
+    <string name="settings_dev_reversing_aids_enabled">Show reversing aids on the 2D view</string>
+    <string name="settings_dev_reversing_aids_hint">In R, the 2D top view shows the corridor the rear corners sweep at the current wheel angle, a mark every metre, the front corner\'s swing and the PDC obstacles seen since R was engaged. The path turns red where the body would touch one, with the distance left. Obstacles are moved by dead reckoning from speed and steering.</string>
+    <string name="reversing_aids_nose_contact">Front: %1$s m</string>
 </resources>

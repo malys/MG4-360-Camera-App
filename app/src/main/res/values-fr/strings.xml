@@ -336,4 +336,8 @@
     <string name="settings_dev_reverse_companion">Compagnon de marche arrière</string>
     <string name="settings_dev_reverse_companion_enabled">Afficher les PDC au-dessus de la vue arrière OEM</string>
     <string name="settings_dev_reverse_companion_hint">En R avec la caméra OEM autorisée, affiche en haut à gauche, par-dessus la vue arrière d\'origine, les radars avant et arrière lus par cette app, sans prendre les caméras. Les appuis passent à l\'écran OEM. Pour tester les nouvelles fonctions de stationnement à côté de la vue d\'origine.</string>
+    <string name="settings_dev_reversing_aids">Aides à la marche arrière</string>
+    <string name="settings_dev_reversing_aids_enabled">Afficher les aides sur la vue 2D</string>
+    <string name="settings_dev_reversing_aids_hint">En R, la vue 2D du dessus montre le couloir balayé par les coins arrière à l\'angle de roue actuel, un repère par mètre, le débattement du coin avant et les obstacles des radars vus depuis le passage en R. Le chemin passe au rouge là où la carrosserie toucherait, avec la distance restante. Les obstacles sont déplacés à l\'estime à partir de la vitesse et du volant.</string>
+    <string name="reversing_aids_nose_contact">Avant : %1$s m</string>
 </resources>

@@ -491,6 +491,13 @@ public final class UiPrefs {
         return prefs.getBoolean(KEY_DEV_MANOEUVRE_RECORDER, false);
     }
 
+    /** Dev: reversing aids (path corridor, nose swing, distance to contact) on the 2D top view in R. */
+    public static final String KEY_DEV_REVERSING_AIDS = "devReversingAids";
+
+    public static boolean isDevReversingAidsEnabled(SharedPreferences prefs) {
+        return prefs.getBoolean(KEY_DEV_REVERSING_AIDS, false);
+    }
+
     /** Dev: PDC companion drawn above the OEM rear view while Allow OEM holds the cameras. */
     public static final String KEY_DEV_REVERSE_COMPANION = "devReverseCompanion";
 

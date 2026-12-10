@@ -411,4 +411,8 @@
     <string name="settings_dev_reverse_companion">Rückfahr-Begleiter</string>
     <string name="settings_dev_reverse_companion_enabled">PDC über der OEM-Rückansicht anzeigen</string>
     <string name="settings_dev_reverse_companion_hint">In R mit erlaubter OEM-Kamera zeigt diese App ihre PDC-Werte vorne und hinten oben links über der Original-Rückansicht an, ohne die Kameras zu übernehmen. Berührungen gehen an den OEM-Bildschirm. Zum Testen neuer Parkfunktionen neben der Originalansicht.</string>
+    <string name="settings_dev_reversing_aids">Rückfahrhilfen</string>
+    <string name="settings_dev_reversing_aids_enabled">Rückfahrhilfen in der 2D-Ansicht zeigen</string>
+    <string name="settings_dev_reversing_aids_hint">In R zeigt die 2D-Draufsicht den Korridor, den die hinteren Ecken beim aktuellen Radwinkel überstreichen, eine Marke pro Meter, den Ausschwenkbereich der vorderen Ecke und die seit dem Einlegen von R gesehenen PDC-Hindernisse. Der Weg wird rot, wo die Karosserie eines berühren würde, mit der verbleibenden Strecke. Hindernisse werden per Koppelnavigation aus Geschwindigkeit und Lenkung mitgeführt.</string>
+    <string name="reversing_aids_nose_contact">Front: %1$s m</string>
 </resources>

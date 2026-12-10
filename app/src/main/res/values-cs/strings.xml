@@ -412,4 +412,8 @@
     <string name="settings_dev_reverse_companion">Doprovod při couvání</string>
     <string name="settings_dev_reverse_companion_enabled">Zobrazit PDC nad zadním pohledem OEM</string>
     <string name="settings_dev_reverse_companion_hint">V R s povolenou kamerou OEM zobrazí vlevo nahoře nad původním zadním pohledem přední a zadní hodnoty PDC čtené touto aplikací, bez převzetí kamer. Dotyky procházejí na obrazovku OEM. Pro testování nových parkovacích funkcí vedle původního pohledu.</string>
+    <string name="settings_dev_reversing_aids">Pomůcky pro couvání</string>
+    <string name="settings_dev_reversing_aids_enabled">Zobrazit pomůcky pro couvání ve 2D pohledu</string>
+    <string name="settings_dev_reversing_aids_hint">V R zobrazí 2D pohled shora koridor, který opíší zadní rohy při aktuálním natočení kol, značku po každém metru, vybočení předního rohu a překážky z PDC zaznamenané od zařazení R. Dráha zčervená tam, kde by se karoserie překážky dotkla, se zbývající vzdáleností. Překážky se posouvají výpočtem z rychlosti a natočení volantu.</string>
+    <string name="reversing_aids_nose_contact">Předek: %1$s m</string>
 </resources>

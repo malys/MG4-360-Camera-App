@@ -37,6 +37,9 @@ public final class BirdseyeRenderer implements GLSurfaceView.Renderer {
     public volatile boolean wideRequested,wideActive;
     private volatile float wideZoom=1;
     public volatile String wideError;
+    /** Ground the 2D view drew last, {width, height, centre x, centre y} in mm; null while 3D is shown. */
+    private volatile float[] topSpan;
+    public float[] groundSpan(){return topSpan;}
     private BirdseyeMesh uploadedMesh;
     private volatile BirdseyeCarColor requestedCarColor = BirdseyeCarColor.PICCADILLY_BLUE;
     private BirdseyeCarColor uploadedCarColor;
@@ -284,7 +287,7 @@ public final class BirdseyeRenderer implements GLSurfaceView.Renderer {
                     if(bowlPass==null)bowlPass=new RivelaBowlPass();
                     stage=ThreeDFailure.Kind.GPU_DRAW;
                     bowlPass.draw(width,height,currentScene,currentModel,color,textures,visibleMask,mask,orbit,angles,pdcGeometry,SystemClock.elapsedRealtime(),guideFrame,rearArtifactFix3d);
-                    drewThreeD=true;
+                    drewThreeD=true;topSpan=null;
                 } catch(RuntimeException|OutOfMemoryError failure) {
                     failThreeD(ThreeDFailure.at(stage,failure));
                     if(bowlPass!=null){bowlPass.close();bowlPass=null;}
@@ -314,6 +317,7 @@ public final class BirdseyeRenderer implements GLSurfaceView.Renderer {
                 float cx=(float)currentScene.car.centerX,cy=(float)currentScene.car.centerY;
                 android.opengl.Matrix.orthoM(topMvp,0,cx-groundWidth/2,cx+groundWidth/2,
                         cy+groundHeight/2,cy-groundHeight/2,-100,100);
+                topSpan=new float[]{groundWidth,groundHeight,cx,cy};
             }
             if(currentScene!=null&&pdcGeometry!=null&&(mask&12)!=0&&!pdcUnavailable) {
                 try {

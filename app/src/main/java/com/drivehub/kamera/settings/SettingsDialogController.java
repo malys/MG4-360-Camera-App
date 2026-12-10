@@ -155,6 +155,7 @@ public final class SettingsDialogController {
         wireAmbientBrightness(prefs);
         wireDevLogControls();
         wireManoeuvreRecorder(prefs);
+        wireReversingAids(prefs);
         wireReverseCompanion(prefs);
         wireDashcamAdvancedNavigation();
         wireTabs();
@@ -721,6 +722,15 @@ public final class SettingsDialogController {
             prefs.edit().putBoolean(UiPrefs.KEY_DEV_MANOEUVRE_RECORDER, enabled).apply();
             if (enabled && !SignalService.isRunning()) SignalService.start(activity);
         });
+    }
+
+    private void wireReversingAids(SharedPreferences prefs) {
+        Switch toggle = dialog.findViewById(R.id.switchDevReversingAids);
+        if (toggle == null) return;
+        toggle.setChecked(UiPrefs.isDevReversingAidsEnabled(prefs));
+        // BirdseyeView listens to this key and shows the aids on the 2D view.
+        toggle.setOnCheckedChangeListener((button, enabled) ->
+                prefs.edit().putBoolean(UiPrefs.KEY_DEV_REVERSING_AIDS, enabled).apply());
     }
 
     private void wireReverseCompanion(SharedPreferences prefs) {
