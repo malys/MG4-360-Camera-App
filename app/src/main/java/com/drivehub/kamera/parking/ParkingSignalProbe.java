@@ -69,12 +69,27 @@ public final class ParkingSignalProbe {
         Context app = context.getApplicationContext();
         new Thread(() -> {
             try {
-                result = "Parking signal probe (read-only):\n" + carProperties(app) + AroundViewProbe.read(app)
-                        + avmSystemProperties();
+                survey(app);
             } finally {
                 running = false;
             }
         }, "Parking-signal-probe").start();
+    }
+
+    /**
+     * Background thread: surveys now when no survey ran in this process. The OEM export calls it,
+     * so an export never says "not run" (car exports 2026-12-10 and 12-11, process restarted
+     * after the reverse and Dev status never opened).
+     */
+    public static void ensureRun(Context context) {
+        if (lastRunMs == 0)
+            survey(context.getApplicationContext());
+    }
+
+    private static void survey(Context app) {
+        lastRunMs = SystemClock.elapsedRealtime();
+        result = "Parking signal probe (read-only):\n" + carProperties(app) + AroundViewProbe.read(app)
+                + avmSystemProperties();
     }
 
     private static String carProperties(Context app) {

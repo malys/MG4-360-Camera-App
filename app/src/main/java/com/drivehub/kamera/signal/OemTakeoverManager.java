@@ -265,6 +265,7 @@ public final class OemTakeoverManager implements AutoCloseable {
             com.drivehub.kamera.dashcam.DashcamStorageManager.Resolution storage =
                     com.drivehub.kamera.dashcam.DashcamStorageManager.resolve(context);
             if (storage.baseDir == null) throw new java.io.IOException("Selected storage unavailable");
+            com.drivehub.kamera.parking.ParkingSignalProbe.ensureRun(context);
             File directory = new File(storage.baseDir, "oem-diagnostics");
             if (!directory.isDirectory() && !directory.mkdirs()) throw new java.io.IOException("Cannot create diagnostic directory");
             String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS",java.util.Locale.US).format(new java.util.Date());
