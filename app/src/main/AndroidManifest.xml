@@ -213,6 +213,14 @@
                 <action android:name="com.mg4.control.action.SHORTCUT" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".signal.OemExclusiveTriggerReceiver"
+            android:exported="true"
+            android:label="@string/shortcut_set_oem_exclusive">
+            <intent-filter>
+                <action android:name="com.drivehub.kamera.action.SET_OEM_EXCLUSIVE" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

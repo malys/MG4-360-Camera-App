@@ -368,6 +368,7 @@
     <string name="side_camera_not_selected">Nevybráno</string>
     <string name="shortcut_release_cameras">Uvolnit kamery</string>
     <string name="shortcut_resume_cameras">Znovu aktivovat kamery</string>
+    <string name="shortcut_set_oem_exclusive">Převzít kamery od obrazovky OEM 360</string>
     <string name="remote_start_continuous">Spustit dohledový záznam</string>
     <string name="remote_stop_continuous">Zastavit dohledový záznam</string>
     <string name="remote_query_state">Zjistit stav dohledového záznamu</string>
