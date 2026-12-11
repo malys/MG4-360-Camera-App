@@ -367,6 +367,7 @@
     <string name="side_camera_not_selected">Not selected</string>
     <string name="shortcut_release_cameras">Release cameras</string>
     <string name="shortcut_resume_cameras">Resume cameras</string>
+    <string name="shortcut_set_oem_exclusive">Take the cameras from the OEM 360 screen</string>
     <string name="remote_start_continuous">Start surveillance recording</string>
     <string name="remote_stop_continuous">Stop surveillance recording</string>
     <string name="remote_query_state">Query surveillance recording state</string>
