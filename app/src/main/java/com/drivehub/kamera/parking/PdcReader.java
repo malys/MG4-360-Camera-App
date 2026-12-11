@@ -10,8 +10,9 @@ import com.drivehub.kamera.dev.DevRuntimeLog;
 import java.util.function.BooleanSupplier;
 
 /**
- * Polls rear sectors (in R), front sectors (in R or slow, see pdcWindow), minimum distances and status off
- * the UI thread.
+ * Polls rear sectors (in R), minimum distances and status off the UI thread. No front source: the
+ * MG4 (SWI68) has no front parking sensors, the OEM 360 shows nothing nose to a wall (2026-12-11).
+ * The front fields of [PdcSnapshot] stay for a car that has them and for replays.
  */
 public final class PdcReader {
     public static final int STATUS = 0x2140b970, CLOSEST_CM = 0x2140b97b;
@@ -67,8 +68,6 @@ public final class PdcReader {
 
     private final Source source;
     private final FrontSource front;
-    /** Only the real reader has one; test readers leave the shared RCTA state alone. */
-    private AroundViewFrontSource crossTraffic;
     private final BooleanSupplier reverse, window;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -79,15 +78,7 @@ public final class PdcReader {
     private String lastState = "";
 
     public PdcReader(Context context, Listener listener) {
-        this(new SystemPropertyPdcSource(), frontChain(context), SignalService::isReverseActive,
-                PdcReader::pdcWindow, listener);
-        crossTraffic = new AroundViewFrontSource(context);
-    }
-
-    /** Car property first (SAIC's own call), then the around-view hub, then AVM system properties. */
-    static FrontSource frontChain(Context context) {
-        return new FrontSourceChain(new String[] { "car", "aroundview", "props" }, new FrontPdcSource(context),
-                new AroundViewFrontSource(context), new PropertyFrontSource());
+        this(new SystemPropertyPdcSource(), null, SignalService::isReverseActive, PdcReader::pdcWindow, listener);
     }
 
     PdcReader(Source source, BooleanSupplier reverse, Listener listener) {
@@ -120,10 +111,6 @@ public final class PdcReader {
         io.post(source::close);
         if (front != null)
             io.post(front::close);
-        if (crossTraffic != null) {
-            io.post(crossTraffic::close);
-            RearCrossTraffic.set(null, SystemClock.elapsedRealtime());
-        }
     }
 
     public void close() {
@@ -165,12 +152,6 @@ public final class PdcReader {
                 state = source.diagnostic();
             } else
                 source.close();
-            if (crossTraffic != null) {
-                if (inReverse)
-                    RearCrossTraffic.set(crossTraffic.rearCarWarnings(), SystemClock.elapsedRealtime());
-                else
-                    crossTraffic.close();
-            }
             long now = SystemClock.elapsedRealtime();
             if (value == null || !value.fresh(now))
                 value = PdcSnapshot.EMPTY;

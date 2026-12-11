@@ -100,8 +100,6 @@ public final class ReverseCompanionOverlay {
         reader.start();
         steering = new SteeringReader(context, created::setSteering);
         steering.start();
-        // Each reverse refreshes the read-only parking survey that goes into the OEM export.
-        ParkingSignalProbe.refresh(context);
     }
 
     private boolean addWindows(CompanionView created) {

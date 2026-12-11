@@ -251,7 +251,6 @@ public final class OemTakeoverManager implements AutoCloseable {
         }
         text.append("\nCurrent rear PDC (levels left / mid-left / mid-right / right):\n")
                 .append(com.drivehub.kamera.parking.PdcReader.diagnostic()).append('\n')
-                .append('\n').append(com.drivehub.kamera.parking.ParkingSignalProbe.result()).append('\n')
                 .append("\nManoeuvre recorder: ").append(com.drivehub.kamera.parking.ManoeuvreRecorder.status()).append('\n')
                 // Source states (steering, PDC...) as they changed: a CSV of NaN steering says nothing of why.
                 .append("\nRuntime events:\n").append(com.drivehub.kamera.dev.DevRuntimeLog.snapshot()).append('\n');
@@ -265,7 +264,6 @@ public final class OemTakeoverManager implements AutoCloseable {
             com.drivehub.kamera.dashcam.DashcamStorageManager.Resolution storage =
                     com.drivehub.kamera.dashcam.DashcamStorageManager.resolve(context);
             if (storage.baseDir == null) throw new java.io.IOException("Selected storage unavailable");
-            com.drivehub.kamera.parking.ParkingSignalProbe.ensureRun(context);
             File directory = new File(storage.baseDir, "oem-diagnostics");
             if (!directory.isDirectory() && !directory.mkdirs()) throw new java.io.IOException("Cannot create diagnostic directory");
             String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS",java.util.Locale.US).format(new java.util.Date());
