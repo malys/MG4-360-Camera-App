@@ -723,12 +723,13 @@ public final class SettingsDialogController {
     }
 
     private void wireReverseCompanion(SharedPreferences prefs) {
-        Switch toggle = dialog.findViewById(R.id.switchDevReverseCompanion);
-        if (toggle == null) return;
-        toggle.setChecked(UiPrefs.isDevReverseCompanionEnabled(prefs));
-        // SignalService listens to this key and shows the companion on the next R with Allow OEM.
-        toggle.setOnCheckedChangeListener((button, enabled) ->
-                prefs.edit().putBoolean(UiPrefs.KEY_DEV_REVERSE_COMPANION, enabled).apply());
+        Switch toggle = dialog.findViewById(R.id.switchParkingReverseCompanion);
+        if (toggle != null) {
+            toggle.setChecked(UiPrefs.isReverseCompanionEnabled(prefs));
+            // SignalService listens to this key and shows the companion on the next R with Allow OEM.
+            toggle.setOnCheckedChangeListener((button, enabled) ->
+                    prefs.edit().putBoolean(UiPrefs.KEY_REVERSE_COMPANION, enabled).apply());
+        }
         Switch guided = dialog.findViewById(R.id.switchDevGuidedParking);
         if (guided != null) {
             guided.setChecked(UiPrefs.isDevGuidedParkingEnabled(prefs));
