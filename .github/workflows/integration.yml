@@ -1,6 +1,6 @@
 # Fork-only: every push to local/integration builds, tests and signs the APK with the
-# platform key, then publishes it as the one rolling pre-release tagged v<versionName>.<run>
-# (e.g. v0.9.7.17), so the in-app OTA, pointed at this fork, sees a newer version each build.
+# platform key, then publishes it as the one rolling pre-release tagged v<versionName>-malys.<run>
+# (e.g. v0.9.9-malys.73), so the in-app OTA, pointed at this fork, sees a newer version each build.
 # release.yml (tags v*) is untouched; this file never goes into an upstream PR.
 name: Integration APK
 
@@ -33,9 +33,10 @@ jobs:
         run: |
           version="$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -n 1)"
           test -n "$version" || { echo "::error::No versionName in app/build.gradle"; exit 1; }
-          # The in-app OTA compares version names: each fork build gets base.run (0.9.7.17), newer
-          # than the base and than the build before it, and the release tag carries it.
-          build="$version.${{ github.run_number }}"
+          # The in-app OTA compares version names: each fork build gets the upstream version
+          # plus -malys.run (0.9.9-malys.73), newer than the base and than the build before it, and
+          # the release tag carries it. The OTA reads the numbers only, so -malys does not sort.
+          build="$version-malys.${{ github.run_number }}"
           sed -i "s/versionName \"$version\"/versionName \"$build\"/" app/build.gradle
           grep -q "versionName \"$build\"" app/build.gradle || { echo "::error::versionName not rewritten"; exit 1; }
           echo "version=$build" >> "$GITHUB_OUTPUT"
