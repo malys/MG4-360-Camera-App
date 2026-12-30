@@ -622,7 +622,7 @@ The app builds without this file; banner notifications remain visible but their 
 
 **MG4 geometry (required for 3D view and model-dependent tests)**
 
-Supply `app/src/main/assets/mg4/model3d/car.meshbin`. The binary must match `model.json`, `paint-variants.json` and the paint atlases in the same directory. The loader validates hashes and model structure; copying an arbitrary OBJ or renaming a GLB is insufficient. Without the binary, the app still builds, but 3D falls back to 2D and model-dependent tests cannot pass.
+Supply `app/src/main/assets/mg4/model3d/car.meshbin`. The binary must match `model.json`, `paint-variants.json` and the paint atlases in the same directory. The loader validates hashes and model structure; copying an arbitrary OBJ or renaming a GLB is insufficient. When the binary is missing, `preBuild` downloads the copy attached to the [v0.9.7 release](https://github.com/jamakr4/MG4-360-Camera-App/releases/tag/v0.9.7) and checks its sha256 (task `fetchCarMesh` in `app/build.gradle`), so CI builds ship the 3D view. In an offline build the app still builds, but 3D falls back to 2D and model-dependent tests cannot pass.
 
 The eight 2D vehicle PNGs, eight 3D paint atlases, base atlas, metadata, attribution and the prepared `car.meshbin` are versioned, so a CI build ships the 3D view. The original GLB, Blender scenes and intermediate `car.obj` remain local. Keep source scenes and intermediate export directories under `local-private/`, outside Android asset directories.
 
