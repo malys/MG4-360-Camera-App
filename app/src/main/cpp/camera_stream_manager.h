@@ -38,8 +38,11 @@ bool attachBirdseye(int owner, int camera, bool fullSnapshot = false);
 // Ownership-only consumers: no image copies, conversion, GL or encoder.
 std::array<int64_t,24> cameraHealth();
 void enableAmbientSampling(bool enabled);
-// Least time between two frames each camera shows on screen; 0 = every frame. Never recorders.
-void setPreviewGapMs(int gapMs);
+// Least time between two frames a side camera shows in small; 0 = every frame. Never recorders,
+// never a camera shown large.
+void setSideGapMs(int gapMs);
+// L/R/F/rear, totals: frames captured, shown, read, missed, work us, use (1 main picture, 2 recorded).
+std::array<int64_t,24> cameraPace();
 bool readAmbientMirror(int videoIndex, int64_t afterMs, AmbientMirrorTap::Reading& result);
 std::string drainCameraEvents();
 bool holdCamera(int owner,int camera);

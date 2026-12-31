@@ -260,7 +260,9 @@ public final class OemTakeoverManager implements AutoCloseable {
     }
 
     public static String diagnosticText(Context context) {
-        StringBuilder text = new StringBuilder("OEM takeover diagnostics; no camera images\n");
+        StringBuilder text = new StringBuilder("OEM takeover diagnostics; no camera images\n")
+                .append("Head unit ").append(android.os.Build.MODEL).append(", build ").append(android.os.Build.DISPLAY)
+                .append(", Android ").append(android.os.Build.VERSION.RELEASE).append('\n');
         for (String name : new String[]{"oem-takeover.previous.log", "oem-takeover.log"}) {
             try { text.append(new String(Files.readAllBytes(new File(context.getFilesDir(), name).toPath()), StandardCharsets.UTF_8)); }
             catch (java.io.IOException ignored) { /* No log yet. */ }

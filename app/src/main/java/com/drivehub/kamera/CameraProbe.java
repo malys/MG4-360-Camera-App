@@ -20,8 +20,13 @@ public final class CameraProbe {
     public static native long[] cameraHealth();
     public static native String drainCameraEvents();
     public static native void enableAmbientSampling(boolean enabled);
-    /** Least time between two frames each camera shows; 0 = every frame. Recorders keep them all. */
-    public static native void setPreviewGapMs(int gapMs);
+    /**
+     * Least time between two frames a side camera shows in small (top view, side tiles); 0 = every
+     * frame. A camera shown large and the recorders keep them all.
+     */
+    public static native void setSideGapMs(int gapMs);
+    /** L/R/F/rear, totals: frames captured, shown, read, missed, work us, use (1 main picture, 2 recorded). */
+    public static native long[] cameraPace();
     /** Copies the latest luma grid and returns boot-time ms, or zero for no new sample. */
     public static native long readAmbientMirror(int video, long afterMs, byte[] luma);
 

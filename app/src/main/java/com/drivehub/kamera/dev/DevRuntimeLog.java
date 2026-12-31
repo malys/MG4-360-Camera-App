@@ -7,10 +7,10 @@ import java.util.Deque;
 import java.util.Locale;
 
 public final class DevRuntimeLog {
-    private static final int MAX_LINES = 120, MAX_LOAD_LINES = 60;
+    private static final int MAX_LINES = 120, MAX_LOAD_LINES = 180;
     private static final Object LOCK = new Object();
     private static final Deque<String> LINES = new ArrayDeque<>();
-    /** Regular CPU readings, apart so that they never push the events out. */
+    /** Regular performance readings, about 6 minutes, apart so that they never push the events out. */
     private static final Deque<String> LOAD_LINES = new ArrayDeque<>();
     private static final SimpleDateFormat TIME_FORMAT = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
 
@@ -28,7 +28,7 @@ public final class DevRuntimeLog {
         }
     }
 
-    static void addLoad(String message) {
+    public static void addLoad(String message) {
         synchronized (LOCK) {
             LOAD_LINES.addLast(TIME_FORMAT.format(new Date()) + "  " + message);
             while (LOAD_LINES.size() > MAX_LOAD_LINES) LOAD_LINES.removeFirst();
@@ -47,7 +47,7 @@ public final class DevRuntimeLog {
             }
             if (!LOAD_LINES.isEmpty()) {
                 if (sb.length() > 0) sb.append("\n\n");
-                sb.append("CPU by task, % of all cores:");
+                sb.append("Performance every 10 s, CPU in % of all cores:");
                 for (String line : LOAD_LINES) sb.append('\n').append(line);
             }
             return sb.toString();

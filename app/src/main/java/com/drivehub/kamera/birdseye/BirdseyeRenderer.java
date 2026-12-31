@@ -105,7 +105,22 @@ public final class BirdseyeRenderer implements GLSurfaceView.Renderer {
     public static String timingStatus() {
         return latestTiming + "\n" + samplingDevice + "\nUpdated " + Math.max(0, SystemClock.elapsedRealtime()-timingAtMs) + " ms ago";
     }
+    // The same for the performance trace, over its own period.
+    private static final java.util.concurrent.atomic.AtomicInteger traceFrames = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicLong traceLongestNs = new java.util.concurrent.atomic.AtomicLong();
+    /** Longer than any stall worth a trace: the view was off the screen. */
+    private static final long HIDDEN_NS = 5_000_000_000L;
+    /** The top view's pace since the previous call, seconds ago. */
+    public static String takeTrace(double seconds) {
+        int frames = traceFrames.getAndSet(0);
+        long longest = traceLongestNs.getAndSet(0);
+        return frames == 0 ? "top view off" : String.format(java.util.Locale.US,
+                "top view %.0f fps, longest gap %d ms", frames / seconds, longest / 1_000_000);
+    }
     private void recordTiming(long now) {
+        long gap = previousFrameNs == 0 ? 0 : now - previousFrameNs;
+        traceFrames.incrementAndGet();
+        if (gap < HIDDEN_NS) traceLongestNs.accumulateAndGet(gap, Math::max);
         if(statsStartedNs==0)statsStartedNs=now;
         if (previousFrameNs != 0) longestFrameIntervalNs = Math.max(longestFrameIntervalNs, now - previousFrameNs);
         previousFrameNs = now;

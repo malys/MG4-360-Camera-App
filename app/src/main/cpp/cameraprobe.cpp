@@ -327,8 +327,18 @@ Java_com_drivehub_kamera_CameraProbe_enableAmbientSampling(JNIEnv*, jclass, jboo
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_drivehub_kamera_CameraProbe_setPreviewGapMs(JNIEnv*, jclass, jint gapMs) {
-    camera_stream_manager::setPreviewGapMs(gapMs);
+Java_com_drivehub_kamera_CameraProbe_setSideGapMs(JNIEnv*, jclass, jint gapMs) {
+    camera_stream_manager::setSideGapMs(gapMs);
+}
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_drivehub_kamera_CameraProbe_cameraPace(JNIEnv* env, jclass) {
+    const auto pace = camera_stream_manager::cameraPace();
+    jlong values[24];
+    for (size_t i = 0; i < 24; ++i) values[i] = pace[i];
+    jlongArray result = env->NewLongArray(24);
+    if (result) env->SetLongArrayRegion(result, 0, 24, values);
+    return result;
 }
 
 extern "C" JNIEXPORT jlong JNICALL

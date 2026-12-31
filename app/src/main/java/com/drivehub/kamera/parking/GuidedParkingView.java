@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.drivehub.kamera.R;
 import com.drivehub.kamera.birdseye.BirdseyeCalibration;
+import com.drivehub.kamera.camera.DisplayPace;
 import com.drivehub.kamera.dev.DevRuntimeLog;
 import com.drivehub.kamera.helper.vehiclesensors.VehicleSpeedReader;
 import com.drivehub.kamera.rivela.PdcBars;
@@ -678,7 +679,7 @@ public final class GuidedParkingView extends FrameLayout {
         }
         confidenceMs = now;
         trace.row(now, reverse(), speed, steeringDegrees(now), locked, pose, driver, voHits, voMisses,
-                lastCorrectionMm, kerbStart != null);
+                lastCorrectionMm, kerbStart != null, cpuPercent, budget.periodMs(), DisplayPace.name());
         lastCorrectionMm = Double.NaN;
         List<double[]> obstacles = scene.remembered();
         List<double[]> raisedNow = new ArrayList<>();
@@ -773,7 +774,7 @@ public final class GuidedParkingView extends FrameLayout {
         cycleNs += spent;
         cycles++;
         if (now >= nextLogMs) {
-            DevRuntimeLog.add("Guide", String.format(Locale.US,
+            DevRuntimeLog.addLoad("  guide: " + String.format(Locale.US,
                     "cpu %.1f%% of a core (worker %.1f ms/cycle), vision every %d ms, stereo %s, cycles %d/%d, "
                             + "plan %.1f ms, kerb %s, raised %d, memory %d, load %.2f, cpu %.0f%%, pose %.0f,%.0f, camera odometry %d/%d, anchor %d (%d grids), sensors %d, target ±%.0f mm%s",
                     budget.share() * 100, cycleNs / 1e6 / Math.max(1, cycles), budget.periodMs(),

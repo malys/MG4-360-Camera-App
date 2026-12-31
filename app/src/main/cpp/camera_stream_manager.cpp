@@ -196,6 +196,10 @@ namespace camera_stream_manager
         std::map<int, long long> gWorkUs;
         /** Time spent waiting for a buffer to arrive. */
         std::map<int, long long> gWaitUs;
+        /** Frames sent to a screen, frames whose pixels were read, and the last use of the camera:
+         *  1 main picture, 2 recorded. */
+        std::map<int, long long> gShownFrames, gReadFrames;
+        std::map<int, int> gCameraUse;
 
         /**
          * When the last frame arrived, not when the report was asked for.
@@ -226,6 +230,14 @@ namespace camera_stream_manager
             }
             gLastSequence[videoIndex] = sequence;
             gFrameCounts[videoIndex]++;
+        }
+
+        void countUse(int videoIndex, bool shown, bool read, int use)
+        {
+            std::lock_guard<std::mutex> lock(gRateMutex);
+            if (shown) gShownFrames[videoIndex]++;
+            if (read) gReadFrames[videoIndex]++;
+            gCameraUse[videoIndex] = use;
         }
 
         /** The whole turn of the loop, so that what the two other figures miss is visible. */
@@ -1073,9 +1085,11 @@ namespace camera_stream_manager
             virtual void processFrameAt(const cv::Mat& frame, int64_t /*capturedUs*/) { processFrame(frame); }
             virtual int64_t presentedFrameUs() const { return 0; }
             virtual bool isPreview() const { return false; }
-            /** A picture on a screen: on a busy head unit it may skip frames (see setPreviewGapMs).
-             *  Recorders and raw taps always get every frame. */
+            /** Feeds a screen: on a busy head unit a side camera may skip frames for it (see
+             *  setSideGapMs). Recorders and snapshots always get every frame. */
             virtual bool isDisplay() const { return false; }
+            /** One camera shown large: while it is there, this camera never skips a frame. */
+            virtual bool isMainPicture() const { return false; }
             virtual bool isCameraLease() const { return false; }
             virtual int64_t lastPreviewPostUs() const { return 0; }
             virtual std::array<int64_t, 4> previewStats() const { return {0, 0, 0, 0}; }
@@ -1117,6 +1131,7 @@ namespace camera_stream_manager
             explicit BirdseyeTap(bool fullSnapshot=false):snapshot(fullSnapshot?new CameraSnapshotMailbox():nullptr){}
             const int64_t createdUs = nowUs();
             bool isPreview() const override { return true; }
+            bool isDisplay() const override { return snapshot == nullptr; }
             bool wantsPackedFrame() const override { return true; }
             bool isLatestFrameTap() const override { return true; }
             void processFrame(const cv::Mat&) override {}
@@ -1168,8 +1183,8 @@ namespace camera_stream_manager
             std::atomic<bool> stopped_{false};
         };
 
-        /** Least time between two frames shown by one camera; 0 shows them all. */
-        std::atomic<int64_t> gPreviewGapUs{0};
+        /** Least time between two frames a side camera shows in small; 0 shows them all. */
+        std::atomic<int64_t> gSideGapUs{0};
         std::atomic<bool> gSideCameraWheels{false};
         std::atomic<bool> gSideCameraCorrection{true};
         struct SideWheelStyle {
@@ -1198,6 +1213,7 @@ namespace camera_stream_manager
             }
             bool isPreview() const override { return true; }
             bool isDisplay() const override { return true; }
+            bool isMainPicture() const override { return side_ < 0; }
             bool wantsPackedFrame() const override { return ipkRearview_; }
             bool isLatestFrameTap() const override { return ipkRearview_; }
             int64_t lastPreviewPostUs() const override { return lastPostUs_.load(); }
@@ -3443,24 +3459,32 @@ namespace camera_stream_manager
                             }
                         }
 
-                        // Decided before the RGBA conversion: a frame nobody shows costs none.
-                        const bool displayDue = workStartUs - lastDisplayUs_
-                                >= gPreviewGapUs.load(std::memory_order_relaxed);
-                        if (displayDue) lastDisplayUs_ = workStartUs;
-
                         std::vector<std::shared_ptr<FrameConsumer>> consumers;
-                        bool needRgba;
+                        bool needRgba, displayDue = true, mainPicture, shown, recorded = false;
                         {
                             std::lock_guard<std::mutex> lock(mutex_);
                             // The per-camera preview is RGBA and so is any consumer that has not
                             // asked for the packed buffer. If neither is here, the conversion
                             // below is work nobody would look at.
-                            needRgba = displayDue && hasPreviewLocked();
+                            mainPicture = hasPreviewLocked();
+                            for (const auto &entry : consumers_)
+                                if (entry.second != nullptr && entry.second->isMainPicture()) mainPicture = true;
+                            // Decided before the copy and the RGBA conversion: a frame nobody shows
+                            // costs neither. Only a side camera shown in small may skip any.
+                            if (isMirror_ && !mainPicture)
+                                displayDue = workStartUs - lastDisplayUs_
+                                        >= gSideGapUs.load(std::memory_order_relaxed);
+                            if (displayDue) lastDisplayUs_ = workStartUs;
+                            shown = needRgba = displayDue && hasPreviewLocked();
                             consumers.reserve(consumers_.size());
                             for (const auto &entry : consumers_)
                             {
                                 if (!displayDue && entry.second != nullptr && entry.second->isDisplay()) continue;
                                 consumers.push_back(entry.second);
+                                if (entry.second != nullptr) {
+                                    if (entry.second->isDisplay()) shown = true;
+                                    if (!entry.second->isPreview() && !entry.second->isCameraLease()) recorded = true;
+                                }
                                 if (entry.second != nullptr && !entry.second->wantsPackedFrame())
                                 {
                                     needRgba = true;
@@ -3476,6 +3500,7 @@ namespace camera_stream_manager
                             packedCrop.copyTo(cachedFrame_);
                             packedCrop = cachedFrame_;
                         }
+                        countUse(videoIndex_, shown, pixelsWanted, (mainPicture ? 1 : 0) | (recorded ? 2 : 0));
 
                         if (packedFormat_ == PackedFormat::UYVY) {
                             lastValidFrameUs_.store(healthNowUs());
@@ -3807,6 +3832,20 @@ namespace camera_stream_manager
         return result;
     }
 
+    std::array<int64_t,24> cameraPace() {
+        std::array<int64_t,24> result{};
+        std::lock_guard<std::mutex> lock(gRateMutex);
+        for (int camera = 0; camera < 4; ++camera) {
+            const int video = BIRDSEYE_VIDEO_INDICES[camera];
+            // No entry for a camera never opened: the recorder's rate report lists what is there.
+            if (!gFrameCounts.count(video)) continue;
+            const int64_t values[] = {gFrameCounts[video], gShownFrames[video], gReadFrames[video],
+                    gMissedFrames[video], gWorkUs[video], gCameraUse[video]};
+            std::copy(std::begin(values), std::end(values), result.begin() + camera * 6);
+        }
+        return result;
+    }
+
     bool holdCamera(int owner,int camera){
         if(owner<1||owner>1000000||camera<0||camera>3)return false;
         std::lock_guard<std::mutex> lock(gBirdseyeOwnerMutex);
@@ -3971,8 +4010,8 @@ namespace camera_stream_manager
         return posted ? (nowUs() - posted) / 1000 : -1;
     }
 
-    void setPreviewGapMs(int gapMs) {
-        gPreviewGapUs.store(std::max(0, gapMs) * int64_t{1000});
+    void setSideGapMs(int gapMs) {
+        gSideGapUs.store(std::max(0, gapMs) * int64_t{1000});
     }
 
     void setSideCameraHighlightMissingAreas(bool enabled) {

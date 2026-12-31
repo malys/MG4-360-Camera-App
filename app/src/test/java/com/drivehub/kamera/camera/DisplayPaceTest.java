@@ -60,13 +60,13 @@ public class DisplayPaceTest {
         assertEquals(DisplayPace.LIGHT, pace.update(30));
     }
 
-    @Test public void previewsKeepEverySecondFrameAtTheLowPace() {
-        assertEquals(0, DisplayPace.previewGapMs(DisplayPace.FULL));
-        assertEquals(0, DisplayPace.previewGapMs(DisplayPace.LIGHT));
-        int gap = DisplayPace.previewGapMs(DisplayPace.LOW);
-        assertTrue(gap > 40 && gap < 66);
+    @Test public void theSidesSlowDownBeforeTheTopView() {
+        assertEquals(0, DisplayPace.sideGapMs(DisplayPace.FULL));
         assertEquals(0, DisplayPace.topViewGapMs(DisplayPace.FULL));
-        for (int level : new int[]{DisplayPace.LIGHT, DisplayPace.LOW})
-            assertTrue(DisplayPace.topViewGapMs(level) > 40 && DisplayPace.topViewGapMs(level) < 66);
+        assertEquals(0, DisplayPace.topViewGapMs(DisplayPace.LIGHT));
+        // Between one and two camera periods: every second frame.
+        for (int gap : new int[]{DisplayPace.sideGapMs(DisplayPace.LIGHT), DisplayPace.sideGapMs(DisplayPace.LOW),
+                DisplayPace.topViewGapMs(DisplayPace.LOW)})
+            assertTrue(gap > 40 && gap < 66);
     }
 }

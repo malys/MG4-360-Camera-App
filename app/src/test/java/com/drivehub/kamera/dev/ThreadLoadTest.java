@@ -42,5 +42,7 @@ public class ThreadLoadTest {
         after.put(6, stat("new", 5, 0));
         assertEquals("capture x2 20.0, GLThread 5.0, new 2.5", ThreadLoad.describe(before, after, 0.5));
         assertEquals("no task", ThreadLoad.describe(after, after, 0.5));
+        assertEquals("all 67% (peak 88%) = app 27% + others 40%", ThreadLoad.totals(67, 88, 27));
+        assertEquals("all ?, app 27%", ThreadLoad.totals(Double.NaN, 0, 27));
     }
 }

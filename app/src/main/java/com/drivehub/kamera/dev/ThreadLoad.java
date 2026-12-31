@@ -18,6 +18,7 @@ import java.util.Map;
  * Which of the app's own tasks use the CPU, from /proc/self/task (always readable: it is this
  * process). Threads of one kind count together, e.g. capture-0 to capture-3 as capture. A thread
  * that ends between two readings is missing from the tasks but not from the app's total.
+ * The busiest other processes follow where the head unit lets the app read them.
  */
 public final class ThreadLoad {
     private static final int MAX_TASKS = 8;
@@ -32,38 +33,64 @@ public final class ThreadLoad {
         }
     }
 
-    private Map<Integer, Task> previous;
+    /** Fewer other processes than this: the system hides them, not worth reading again. */
+    private static final int FEWEST_OTHERS = 10;
+
+    private Map<Integer, Task> previous, previousOthers;
     private long previousMs, previousAppMs;
 
-    /** Off the main thread. Logs the use since the previous call; the first call only starts. */
-    public void log(double cpuPercent, String pace) {
-        Map<Integer, Task> tasks = read();
+    /** Off the main thread. Starts the first period. */
+    public void start() {
+        previousOthers = read("/proc", false);
+        if (previousOthers.size() < FEWEST_OTHERS) {
+            previousOthers = null;
+            DevRuntimeLog.addLoad("Other processes: hidden by the system");
+        }
+        previous = read("/proc/self/task", true);
+        previousMs = SystemClock.elapsedRealtime();
+        previousAppMs = Process.getElapsedCpuTime();
+    }
+
+    /** Off the main thread. Logs the use since the previous call; the CPU readings may be NaN. */
+    public void log(double averagePercent, double peakPercent, String pace) {
+        Map<Integer, Task> tasks = read("/proc/self/task", true);
+        Map<Integer, Task> others = previousOthers == null ? null : read("/proc", false);
         long now = SystemClock.elapsedRealtime(), app = Process.getElapsedCpuTime();
-        if (previous != null && now > previousMs) {
+        if (now > previousMs) {
             double available = (now - previousMs) * (double) Math.max(1, Runtime.getRuntime().availableProcessors());
             double tickMs = 1000d / Math.max(1, Os.sysconf(OsConstants._SC_CLK_TCK));
-            DevRuntimeLog.addLoad(String.format(Locale.US, "all %s, app %.0f%%, pace %s: ",
-                    Double.isNaN(cpuPercent) ? "?" : Math.round(cpuPercent) + "%",
-                    100 * (app - previousAppMs) / available, pace)
-                    + describe(previous, tasks, 100 * tickMs / available));
+            DevRuntimeLog.addLoad(totals(averagePercent, peakPercent, 100 * (app - previousAppMs) / available)
+                    + ", " + pace + ": " + describe(previous, tasks, 100 * tickMs / available));
+            if (others != null)
+                DevRuntimeLog.addLoad("  other processes: " + describe(previousOthers, others, 100 * tickMs / available));
         }
+        previousOthers = others;
         previous = tasks;
         previousMs = now;
         previousAppMs = app;
     }
 
-    private static Map<Integer, Task> read() {
+    /** The whole head unit, and how it splits between this app and everything else. */
+    static String totals(double average, double peak, double app) {
+        return Double.isNaN(average) ? String.format(Locale.US, "all ?, app %.0f%%", app)
+                : String.format(Locale.US, "all %.0f%% (peak %.0f%%) = app %.0f%% + others %.0f%%",
+                        average, peak, app, Math.max(0, average - app));
+    }
+
+    /** The threads of this app, or every other process the system shows. */
+    private static Map<Integer, Task> read(String directory, boolean own) {
         Map<Integer, Task> tasks = new HashMap<>();
-        String[] ids = new File("/proc/self/task").list();
+        String[] ids = new File(directory).list((dir, name) -> Character.isDigit(name.charAt(0)));
         if (ids == null) return tasks;
         int main = Process.myPid();
         for (String id : ids) {
-            try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/task/" + id + "/stat"))) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(directory + "/" + id + "/stat"))) {
                 int tid = Integer.parseInt(id);
+                if (!own && tid == main) continue;
                 Task task = parse(reader.readLine());
                 if (task != null) tasks.put(tid, tid == main ? new Task("main", task.ticks) : task);
             } catch (java.io.IOException | NumberFormatException ended) {
-                // The thread ended meanwhile.
+                // Ended meanwhile, or not ours to read.
             }
         }
         return tasks;

@@ -11,15 +11,15 @@ public class GuideTraceTest {
 
     @Test public void aRowHasOneValuePerHeaderColumn() {
         String row = GuideTrace.format(1250, true, 3.4f, -120.5f, true, new double[] { 10, -2500, Math.toRadians(5) },
-                new double[] { 400, 3200, Math.toRadians(-90) }, 7, 2, 35.6, true);
+                new double[] { 400, 3200, Math.toRadians(-90) }, 7, 2, 35.6, true, 67.4, 500, "light");
         assertEquals(columns(GuideTrace.HEADER), columns(row));
-        assertEquals("1250,1,3.4,-120.5,1,10,-2500,5.0,400,3200,-90.0,7,2,36,1", row);
+        assertEquals("1250,1,3.4,-120.5,1,10,-2500,5.0,400,3200,-90.0,7,2,36,1,67,500,light", row);
     }
 
     @Test public void unknownValuesAndNoTargetLeaveEmptyCells() {
         String row = GuideTrace.format(0, false, Float.NaN, Float.NaN, false, new double[] { 0, 0, 0 }, null, 0, 0,
-                Double.NaN, false);
+                Double.NaN, false, Double.NaN, 4000, "full");
         assertEquals(columns(GuideTrace.HEADER), columns(row));
-        assertEquals("0,0,,,0,0,0,0.0,,,,0,0,,0", row);
+        assertEquals("0,0,,,0,0,0,0.0,,,,0,0,,0,,4000,full", row);
     }
 }

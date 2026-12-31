@@ -5,17 +5,17 @@ import android.content.Context;
 import com.drivehub.kamera.CameraProbe;
 import com.drivehub.kamera.dev.DevRuntimeLog;
 import com.drivehub.kamera.dev.SystemPerformanceSampler;
-import com.drivehub.kamera.dev.ThreadLoad;
 
 import java.util.Locale;
 
 /**
  * Shows fewer frames while the head unit is busy. Only what is on screen slows down: recordings
- * and raw camera taps keep every frame.
+ * keep every frame.
  *
- * <p>FULL: every camera frame. LIGHT: the top view draws every second round of camera images.
- * LOW: each camera preview shows every second frame too, the slowest pace there is, as the
- * driver manoeuvres by these pictures.
+ * <p>FULL: every camera frame. LIGHT: the side cameras show every second frame in the top view and
+ * the side tiles, and the skipped ones are not even read. LOW: the top view draws every second
+ * round of camera images too. The camera shown large never slows down, whichever it is: the driver
+ * manoeuvres by it.
  */
 public final class DisplayPace {
     static final int FULL = 0, LIGHT = 1, LOW = 2;
@@ -26,7 +26,7 @@ public final class DisplayPace {
      */
     static final double BUSY = 90, CALM = 80;
     static final long SAMPLE_MS = 2000;
-    /** The CPU-by-task log takes every fifth sample: 10 s. */
+    /** The performance trace covers five samples: 10 s. */
     private static final int LOG_SAMPLES = 5;
     /** Busy samples in a row before the light pace (6 s), then before the low one (20 s more). */
     static final int BUSY_SAMPLES = 3, LOW_SAMPLES = 10;
@@ -65,16 +65,21 @@ public final class DisplayPace {
 
     /** Least time between two top view frames; 0 draws every round of camera images. */
     static int topViewGapMs(int level) {
-        return level == FULL ? 0 : 58;
+        return level == LOW ? 58 : 0;
     }
 
     /** Between one and two camera periods (33 or 40 ms), so every second frame is shown. */
-    static int previewGapMs(int level) {
-        return level == LOW ? 60 : 0;
+    static int sideGapMs(int level) {
+        return level == FULL ? 0 : 60;
     }
 
     public static int topViewGapMs() {
         return topViewGapMs(current);
+    }
+
+    /** The pace now, for the traces. */
+    public static String name() {
+        return name(current);
     }
 
     static synchronized void start(Context context) {
@@ -90,7 +95,7 @@ public final class DisplayPace {
     private static void run(Context context) {
         SystemPerformanceSampler sampler = null;
         DisplayPace pace = null;
-        ThreadLoad threads = null;
+        PaceTrace trace = null;
         int samples = 0;
         while (true) {
             try {
@@ -103,19 +108,27 @@ public final class DisplayPace {
                 if (sampler == null) {
                     sampler = new SystemPerformanceSampler(context);
                     pace = new DisplayPace();
-                    threads = new ThreadLoad();
+                    trace = new PaceTrace(context);
                     samples = 0;
                 }
                 double cpu = sampler.cpuPercent();
+                trace.sample(cpu, current);
+                if (++samples % LOG_SAMPLES == 0) {
+                    try {
+                        trace.log();
+                    } catch (RuntimeException unreadable) {
+                        // A trace must never end the pace it describes.
+                        DevRuntimeLog.addLoad("Trace failed: " + unreadable);
+                    }
+                }
                 apply(pace.update(cpu), cpu);
-                if (samples++ % LOG_SAMPLES == 0) threads.log(cpu, name(current));
             } catch (InterruptedException stop) {
                 return;
             } catch (Throwable failure) {
                 DevRuntimeLog.add("Performance", "Display pace stopped: " + failure);
                 current = FULL;
                 try {
-                    CameraProbe.setPreviewGapMs(0);
+                    CameraProbe.setSideGapMs(0);
                 } catch (LinkageError noNativeCode) {
                     // Then nothing was slowed down either.
                 }
@@ -126,13 +139,20 @@ public final class DisplayPace {
 
     private static void apply(int level, double cpu) {
         if (level == current) return;
-        CameraProbe.setPreviewGapMs(previewGapMs(level));
+        CameraProbe.setSideGapMs(sideGapMs(level));
         current = level;
-        DevRuntimeLog.add("Performance", String.format(Locale.US, "Display pace %s (CPU %.0f%%)",
-                name(level), cpu));
+        // With the load readings, where the camera events cannot push it out.
+        DevRuntimeLog.addLoad(Double.isNaN(cpu) ? "Pace full: cameras closed" : String.format(Locale.US,
+                "Pace %s (CPU %.0f%%): %s", name(level), cpu, effect(level)));
     }
 
-    private static String name(int level) {
+    static String effect(int level) {
+        return level == FULL ? "every frame shown"
+                : level == LIGHT ? "side cameras at half rate, unless shown large"
+                : "side cameras and top view at half rate, the large picture keeps every frame";
+    }
+
+    static String name(int level) {
         return level == FULL ? "full" : level == LIGHT ? "light" : "low";
     }
 }

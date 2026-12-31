@@ -29,7 +29,7 @@ final class GuideTrace {
     static final int KEEP_FILES = 10;
     static final String HEADER = "elapsed_ms,reverse,speed_kmh,steer_deg,locked,pose_x_mm,pose_y_mm,pose_heading_deg,"
             + "target_x_mm,target_y_mm,target_heading_deg,camera_odometry_hits,camera_odometry_misses,"
-            + "camera_correction_mm,kerb";
+            + "camera_correction_mm,kerb,cpu_percent,vision_period_ms,pace";
 
     private BufferedWriter writer;
     private long startMs;
@@ -56,12 +56,13 @@ final class GuideTrace {
 
     /** pose {x, y, heading rad} in the start frame; target {x, y, heading rad} in the plan frame of the car now, or null. */
     void row(long nowMs, boolean reverse, float speedKmh, float steerDeg, boolean locked, double[] pose,
-            double[] target, long hits, long misses, double correctionMm, boolean kerb) {
+            double[] target, long hits, long misses, double correctionMm, boolean kerb,
+            double cpuPercent, long visionPeriodMs, String pace) {
         if (writer == null)
             return;
         try {
             writer.write(format(nowMs - startMs, reverse, speedKmh, steerDeg, locked, pose, target, hits, misses,
-                    correctionMm, kerb));
+                    correctionMm, kerb, cpuPercent, visionPeriodMs, pace));
             writer.write('\n');
             // A tester may switch the car off without stopping the guide: lose a second at most.
             writer.flush();
@@ -84,13 +85,15 @@ final class GuideTrace {
     }
 
     static String format(long elapsedMs, boolean reverse, float speedKmh, float steerDeg, boolean locked,
-            double[] pose, double[] target, long hits, long misses, double correctionMm, boolean kerb) {
+            double[] pose, double[] target, long hits, long misses, double correctionMm, boolean kerb,
+            double cpuPercent, long visionPeriodMs, String pace) {
         return elapsedMs + "," + (reverse ? 1 : 0) + "," + num(speedKmh, 1) + "," + num(steerDeg, 1) + ","
                 + (locked ? 1 : 0) + "," + num(pose[0], 0) + "," + num(pose[1], 0) + ","
                 + num(Math.toDegrees(pose[2]), 1) + ","
                 + (target == null ? ",," : num(target[0], 0) + "," + num(target[1], 0) + ","
                         + num(Math.toDegrees(target[2]), 1)) + ","
-                + hits + "," + misses + "," + num(correctionMm, 0) + "," + (kerb ? 1 : 0);
+                + hits + "," + misses + "," + num(correctionMm, 0) + "," + (kerb ? 1 : 0) + ","
+                + num(cpuPercent, 0) + "," + visionPeriodMs + "," + pace;
     }
 
     private static String num(double value, int decimals) {
