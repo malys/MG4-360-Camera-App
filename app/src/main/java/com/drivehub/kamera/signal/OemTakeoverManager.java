@@ -288,7 +288,9 @@ public final class OemTakeoverManager implements AutoCloseable {
                 output.write(("App " + com.drivehub.kamera.BuildConfig.VERSION_NAME + "\n" + diagnosticText(context)).getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
             }
-            com.drivehub.kamera.parking.ManoeuvreRecorder.exportTo(context, new File(directory, "manoeuvres-" + stamp));
+            File details = new File(directory, "manoeuvres-" + stamp);
+            com.drivehub.kamera.parking.ManoeuvreRecorder.exportTo(context, details);
+            com.drivehub.kamera.dev.SystemReports.exportTo(context, details);
             return file;
         } finally { com.drivehub.kamera.dashcam.StorageIoGate.end(); }
     }
