@@ -76,6 +76,9 @@ public final class GuidedParkingView extends FrameLayout {
     // Main thread.
     private boolean active, aids;
     public boolean isGuiding() { return active; }
+
+    /** Guiding, but the car has not moved yet: passing through P is no end (owner, 2027-01-02). */
+    public boolean awaitsStart() { return active && !begun; }
     private double[] downCar, moveCar;
     private boolean dragging;
     /** The last gear driven in was R: in N the car still rolls that way. */
@@ -640,7 +643,7 @@ public final class GuidedParkingView extends FrameLayout {
         });
         eyes.post(look);
         guideGear = 0;
-        backwards = false;
+        begun = backwards = false;
         post(motion);
         DevRuntimeLog.add("Guide", "on");
     }
@@ -658,7 +661,8 @@ public final class GuidedParkingView extends FrameLayout {
             float speed = VehicleSpeedReader.readSpeedKmhOrNaN();
             // The manoeuvre is over: the target, path and remembered obstacles leave the top view.
             int gear = com.drivehub.kamera.signal.SignalService.guidanceGear().gear;
-            boolean over = finished(guideGear, gear, speed) || hidden && now - hiddenMs > HIDDEN_MAX_MS;
+            begun |= locked;
+            boolean over = finished(guideGear, gear, speed, begun) || hidden && now - hiddenMs > HIDDEN_MAX_MS;
             if (gear != 0)
                 guideGear = gear;
             if (over) {
@@ -678,13 +682,15 @@ public final class GuidedParkingView extends FrameLayout {
 
     /** The last gear read while the guide is on, 0 before any: the guide may start in P. */
     private int guideGear;
+    /** The car has moved towards the target since the guide came on. Main thread. */
+    private boolean begun;
 
     /**
-     * A shift into P ends a manoeuvre, and so does driving off in D. Already in P is not an end:
-     * the guide may be switched on there. An unread gear (0) or speed (NaN) ends nothing.
+     * A shift into P ends a manoeuvre that has begun, and so does driving off in D. Already in P is
+     * not an end: the guide may be switched on there. An unread gear (0) or speed (NaN) ends nothing.
      */
-    static boolean finished(int lastGear, int gear, float speedKmh) {
-        return gear == 1 && lastGear > 1 || gear == 4 && speedKmh > DRIVE_OFF_KMH;
+    static boolean finished(int lastGear, int gear, float speedKmh, boolean begun) {
+        return gear == 1 && lastGear > 1 && begun || gear == 4 && speedKmh > DRIVE_OFF_KMH;
     }
 
     /** Which way the car moves: in N, or with no gear read, the way of the last gear driven in. */

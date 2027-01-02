@@ -32,9 +32,9 @@ public class GuideMemoryTest {
     }
 
     @Test public void changingGearIsNotTheEndOfTheManoeuvre() {
-        assertFalse(GuidedParkingView.finished(2, 3, 0));
-        assertFalse(GuidedParkingView.finished(3, 4, 0));
-        assertFalse(GuidedParkingView.finished(4, 2, 0));
+        assertFalse(GuidedParkingView.finished(2, 3, 0, true));
+        assertFalse(GuidedParkingView.finished(3, 4, 0, true));
+        assertFalse(GuidedParkingView.finished(4, 2, 0, true));
     }
 
     @Test public void theHeldSpaceComesBackAsTheDriverLeftIt() {

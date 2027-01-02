@@ -96,6 +96,10 @@ public class MainActivity extends AppCompatActivity implements SurfaceHolder.Cal
     };
 
     private boolean closeOnPark(String viewId, String transition) {
+        if (birdseyeView.guide().awaitsStart()) {
+            com.drivehub.kamera.dev.DevRuntimeLog.add("Guide", "P before the manoeuvre: stays open");
+            return false;
+        }
         if (!previewResumed || isFinishing() || parkCloseViewId == null || !parkCloseViewId.equals(viewId)
                 || !SignalService.closeOnPark(viewId, transition)) return false;
         finishMainView();
