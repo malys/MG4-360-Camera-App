@@ -1182,6 +1182,22 @@ namespace camera_stream_manager
         ipk_rearview::Registry gIpkRearview;
         main_rear_crop::Registry gMainRearCrop;
 
+        /**
+         * Held from ANativeWindow_lock to unlockAndPost. An output and the one that replaces it write
+         * on the same window for a moment, and Android 9's Surface::lock does not stand two threads:
+         * it ended the app (owner, 2027-01-02, malys.88).
+         */
+        std::shared_ptr<std::mutex> windowTurn(ANativeWindow *window) {
+            static std::mutex guard;
+            static std::map<ANativeWindow *, std::weak_ptr<std::mutex>> turns;
+            std::lock_guard<std::mutex> lock(guard);
+            for (auto it = turns.begin(); it != turns.end();)
+                it = it->second.expired() ? turns.erase(it) : std::next(it);
+            auto turn = turns[window].lock();
+            if (!turn) turns[window] = turn = std::make_shared<std::mutex>();
+            return turn;
+        }
+
         class ParallelPreviewConsumer final : public FrameConsumer,
                                               public std::enable_shared_from_this<ParallelPreviewConsumer>
         {
@@ -1189,7 +1205,7 @@ namespace camera_stream_manager
         public:
             explicit ParallelPreviewConsumer(ANativeWindow *window, bool mirror, int side = -1,
                     const side_camera_preview::Crops& crops = {},bool ipkRearview=false,bool mainRear=false)
-                : window_(window), mirror_(mirror), side_(side), crops_(crops), ipkRearview_(ipkRearview), mainRear_(mainRear), frames_(0) {}
+                : window_(window), turn_(windowTurn(window)), mirror_(mirror), side_(side), crops_(crops), ipkRearview_(ipkRearview), mainRear_(mainRear), frames_(0) {}
             ~ParallelPreviewConsumer() override { ANativeWindow_release(window_); }
 
             void start() {
@@ -1273,6 +1289,10 @@ namespace camera_stream_manager
                             display=ipk_rearview::renderPacked(frame.pixels,map.get(),ipkRgba,composed);
                         }
                         if (mainRear_) display=main_rear_crop::render(display,gMainRearCrop.current(),composed);
+                        if (mirror_&&!ipkRearview_) cv::flip(display, display, 1);
+                        std::lock_guard<std::mutex> turn(*turn_);
+                        // Replaced while waiting: the window is the next output's now.
+                        if (stopping_.load()) break;
                         if (display.cols != width || display.rows != height) {
                             width = display.cols;
                             height = display.rows;
@@ -1282,7 +1302,6 @@ namespace camera_stream_manager
                                 break;
                             }
                         }
-                        if (mirror_&&!ipkRearview_) cv::flip(display, display, 1);
                         ANativeWindow_Buffer out{};
                         const int64_t postStart = nowUs();
                         // This can block on a suspended display. Only this output's worker
@@ -1333,6 +1352,7 @@ namespace camera_stream_manager
             /** A surface refusing this long is gone, not busy. */
             static constexpr int64_t WINDOW_RETRY_US = 3000000;
             ANativeWindow *window_;
+            const std::shared_ptr<std::mutex> turn_;
             const bool mirror_;
             const int side_;
             const side_camera_preview::Crops crops_;
