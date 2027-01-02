@@ -126,7 +126,7 @@ public final class GuidedParkingView extends FrameLayout {
     static final long SENSED_MS = 15_000;
     private String said = "";
     /** What the driver saw each time the words changed, for the diagnostic. */
-    private final GuideScreens screens = new GuideScreens();
+    private final GuideScreens screens = new GuideScreens(this);
     private final GuideVoice voice = new GuideVoice(getContext());
 
     // Camera thread.
